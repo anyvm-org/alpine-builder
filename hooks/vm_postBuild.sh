@@ -29,6 +29,14 @@ echo "--- adding fuse to /etc/modules ---"
 grep -qx fuse /etc/modules 2>/dev/null || echo fuse >> /etc/modules
 rc-update add modules boot 2>/dev/null || true
 
+# Take the offered address at once. dhcpcd otherwise spends about 5 s of every
+# boot on ARP probes for another host with that address, and the VM is alone
+# on its network. The riscv64 image has no dhcpcd.
+if [ -f /etc/dhcpcd.conf ]; then
+	echo "--- turning off dhcpcd's address probing ---"
+	grep -qx noarp /etc/dhcpcd.conf || echo noarp >> /etc/dhcpcd.conf
+fi
+
 # NOTE: do NOT run "cloud-init clean" here. build.py reboots right after
 # this hook, and a clean makes cloud-init treat the next boot as a new
 # instance, which (via ssh_deletekeys) regenerates the SSH host keys. The
